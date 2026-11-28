@@ -19,9 +19,20 @@ async def _get(db: AsyncSession, path: str, params: dict | None = None) -> objec
         raise HTTPException(status_code=429, detail="FMP daily limit reached")
 
     query = {**(params or {}), "apikey": settings.fmp_api_key}
-    async with httpx.AsyncClient(base_url=BASE_URL, timeout=20) as client:
-        response = await client.get(path, params=query)
-        response.raise_for_status()
+    try:
+        async with httpx.AsyncClient(base_url=BASE_URL, timeout=20) as client:
+            response = await client.get(path, params=query)
+            response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        # httpx puts the full URL, including the apikey query param, in its error
+        # text. Callers log these, so re-raise without it (and without the chain).
+        raise RuntimeError(
+            f"FMP request to {path} failed with HTTP {exc.response.status_code}"
+        ) from None
+    except httpx.HTTPError as exc:
+        raise RuntimeError(
+            f"FMP request to {path} failed: {type(exc).__name__}"
+        ) from None
     await rate_limiter.record_fmp_call(db)
     return response.json()
 

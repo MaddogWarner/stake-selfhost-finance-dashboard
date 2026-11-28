@@ -29,6 +29,11 @@ def rate_limit(scope: str, limit: int, window_seconds: int):
             logger.warning("Rate limiting unavailable; allowing request: %s", exc)
             return
         if count > limit:
+            # Log once per window, not once per rejected request.
+            if count == limit + 1:
+                logger.warning(
+                    "Rate limit %s exceeded by %s", scope, client_ip(request)
+                )
             raise HTTPException(
                 status_code=429,
                 detail="Too many requests. Try again shortly.",

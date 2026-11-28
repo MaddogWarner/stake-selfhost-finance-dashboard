@@ -4,12 +4,14 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+import httpx
 from fastapi import HTTPException
 from sqlalchemy.dialects import postgresql
 
 from app.api import holdings
 from app.scheduler import jobs
 from app.schemas.holding import HoldingUpdate
+from app.services import fmp_service
 from app.services.yfinance_service import _safe_url
 
 
@@ -48,6 +50,29 @@ def fake_session_factory(session):
 
 
 class ReviewFixTests(unittest.IsolatedAsyncioTestCase):
+    async def test_fmp_errors_do_not_expose_the_api_key(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(402, request=request)
+
+        real_client = httpx.AsyncClient
+
+        def client(**kwargs):
+            return real_client(transport=httpx.MockTransport(handler), **kwargs)
+
+        with (
+            patch.object(fmp_service.settings, "fmp_api_key", "SECRETKEY"),
+            patch.object(
+                fmp_service.rate_limiter, "can_call_fmp", AsyncMock(return_value=True)
+            ),
+            patch.object(fmp_service.httpx, "AsyncClient", client),
+            self.assertRaises(RuntimeError) as raised,
+        ):
+            await fmp_service.get_company_profile(FakeSession(), "CBA")
+        self.assertNotIn("SECRETKEY", str(raised.exception))
+        self.assertIn("402", str(raised.exception))
+        self.assertIsNone(raised.exception.__cause__)
+        self.assertTrue(raised.exception.__suppress_context__)
+
     def test_news_urls_must_be_http(self):
         self.assertEqual(_safe_url("https://example.com/a"), "https://example.com/a")
         self.assertEqual(_safe_url("HTTP://example.com"), "HTTP://example.com")

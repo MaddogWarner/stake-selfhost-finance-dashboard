@@ -1,3 +1,4 @@
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -18,9 +19,10 @@ from app.services.auth_service import (
     validate_password,
     verify_password,
 )
-from app.services.rate_limit_service import rate_limit
+from app.services.rate_limit_service import client_ip, rate_limit
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 AuthStatus = Literal["setup_required", "unauthenticated", "authenticated"]
 
 
@@ -58,6 +60,7 @@ async def status(
 @router.post("/auth/setup", dependencies=[Depends(rate_limit("auth_setup", 5, 60))])
 async def setup(
     payload: PasswordRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
@@ -68,7 +71,9 @@ async def setup(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not await set_password(db, password):
+        logger.warning("Rejected repeat setup attempt from %s", client_ip(request))
         raise HTTPException(status_code=409, detail="Setup has already been completed.")
+    logger.warning("Admin password set via setup wizard from %s", client_ip(request))
     token = await create_session(redis)
     _set_cookie(response, token)
     return {"status": "authenticated"}
@@ -77,6 +82,7 @@ async def setup(
 @router.post("/auth/login", dependencies=[Depends(rate_limit("auth_login", 5, 60))])
 async def login(
     payload: PasswordRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
@@ -85,7 +91,9 @@ async def login(
     if password_hash is None:
         raise HTTPException(status_code=409, detail="Complete setup before logging in.")
     if not verify_password(payload.password.get_secret_value(), password_hash):
+        logger.warning("Failed dashboard login from %s", client_ip(request))
         raise HTTPException(status_code=401, detail="Incorrect password.")
+    logger.info("Dashboard login from %s", client_ip(request))
     token = await create_session(redis)
     _set_cookie(response, token)
     return {"status": "authenticated"}

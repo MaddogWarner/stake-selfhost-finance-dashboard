@@ -46,6 +46,7 @@ services:
       - "${FRONTEND_HTTPS_BIND:-127.0.0.1:3443}:443"
     environment:
       HTTPS_PORT: "${HTTPS_PORT:-3443}"
+      TLS_SAN: "${TLS_SAN:-}"
     volumes:
       - certs:/etc/nginx/certs
     depends_on:
