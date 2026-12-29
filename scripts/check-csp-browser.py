@@ -13,6 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 
 BASE_URL = "https://127.0.0.1:3443"
 TICKER = "CSPTEST"
+EXCHANGE = "ASX"
 
 
 def seed_cache(key: str, value: object) -> None:
@@ -28,15 +29,15 @@ with sync_playwright() as playwright:
     # Refuse to alter an existing dashboard. This harness is for a fresh CI stack.
     response = context.request.get(BASE_URL + "/api/auth/status")
     assert response.ok and response.json() == {"status": "setup_required"}
-    seed_cache(f"price:{TICKER}", {
+    seed_cache(f"price:{EXCHANGE}:{TICKER}", {
         "price": 102, "currency": "AUD", "day_change": 2, "day_change_pct": 2,
         "history": [{"date": "2026-10-01", "close": 100},
                     {"date": "2026-10-02", "close": 101},
                     {"date": "2026-10-03", "close": 102}],
         "week52_high": 110, "week52_low": 90, "moving_average_50": 99,
     })
-    seed_cache(f"fundamentals:{TICKER}", {"name": "CSP smoke fixture", "sector": "Testing"})
-    seed_cache(f"news:{TICKER}", [])
+    seed_cache(f"fundamentals:{EXCHANGE}:{TICKER}", {"name": "CSP smoke fixture", "sector": "Testing"})
+    seed_cache(f"news:{EXCHANGE}:{TICKER}", [])
     page = context.new_page()
     console_violations = []
     errors = []
@@ -63,7 +64,7 @@ with sync_playwright() as playwright:
     assert login.value.status == 200
     expect(page.get_by_role("button", name="Log out")).to_be_visible()
     created = context.request.post(BASE_URL + "/api/holdings", data={
-        "ticker": TICKER, "exchange": "ASX", "quantity": 10, "avg_cost": 95,
+        "ticker": TICKER, "exchange": EXCHANGE, "quantity": 10, "avg_cost": 95,
     })
     assert created.status == 201
     with page.expect_response(lambda response: "/api/holdings" in response.url) as holdings:
