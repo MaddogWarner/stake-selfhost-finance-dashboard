@@ -1,5 +1,9 @@
 services:
   backend:
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,https://localhost:3443,https://127.0.0.1:3443"
     volumes:
       - ../backend:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload

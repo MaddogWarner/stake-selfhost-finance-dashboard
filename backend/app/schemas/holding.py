@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from app.utils.tickers import normalise_exchange
+from app.utils.tickers import normalise_exchange, validate_ticker
 
 _ACCEPTED_EXCHANGES = {"ASX", "NYSE", "AU", "AUS"}
 
@@ -16,6 +16,7 @@ def _validate_exchange(value: str) -> str:
 
 
 ExchangeField = Annotated[str, AfterValidator(_validate_exchange)]
+TickerField = Annotated[str, AfterValidator(validate_ticker)]
 
 
 class HoldingRead(BaseModel):
@@ -31,7 +32,7 @@ class HoldingRead(BaseModel):
 
 
 class HoldingCreate(BaseModel):
-    ticker: str = Field(min_length=1, max_length=20)
+    ticker: TickerField
     exchange: ExchangeField
     quantity: Decimal = Field(gt=0)
     avg_cost: Decimal | None = Field(default=None, ge=0)
@@ -53,5 +54,5 @@ class WatchlistRead(BaseModel):
 
 
 class WatchlistCreate(BaseModel):
-    ticker: str = Field(min_length=1, max_length=20)
+    ticker: TickerField
     exchange: ExchangeField

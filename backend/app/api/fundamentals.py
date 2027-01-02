@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from redis.asyncio import Redis
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,19 +13,20 @@ from app.db.session import get_db
 from app.models.company_profile import CompanyProfile
 from app.services import fmp_service, yfinance_service
 from app.services.settings_service import get_data_source
+from app.utils.tickers import TICKER_PATTERN, normalise_ticker
 
 router = APIRouter()
 
 
 @router.get("/fundamentals/{ticker}")
 async def get_fundamentals(
-    ticker: str,
+    ticker: str = Path(min_length=1, max_length=20, pattern=TICKER_PATTERN),
     exchange: str = Query(pattern="^(ASX|NYSE)$"),
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
 ) -> dict:
-    ticker = ticker.upper()
     exchange = exchange.upper()
+    ticker = normalise_ticker(ticker, exchange)
     cache_key = f"fundamentals:{exchange}:{ticker}"
     cached = await redis.get(cache_key)
     if cached:

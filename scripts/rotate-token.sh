@@ -1,27 +1,74 @@
 #!/usr/bin/env bash
-# Usage: ./scripts/rotate-token.sh <new-session-token>
+# Usage:
+#   ./scripts/rotate-token.sh          (prompts silently for token)
+#   printf '%s\n' "$TOKEN" | ./scripts/rotate-token.sh
 #
-# Updates STAKE_SESSION_TOKEN in .env and comments out STAKE_USERNAME / STAKE_PASSWORD.
-# Run this after copying a new token from the backend logs or your browser cookies.
+# Updates STAKE_SESSION_TOKEN in .env and comments out STAKE_USERNAME,
+# STAKE_PASSWORD, and STAKE_OTP. Prefer the dashboard "Connect Stake" flow,
+# which stores the token encrypted in PostgreSQL.
 set -euo pipefail
 
-TOKEN="${1:?Usage: rotate-token.sh <session-token>}"
-ENV_FILE="$(dirname "$0")/../.env"
-
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Error: .env not found at $ENV_FILE"
+if [[ $# -gt 0 ]]; then
+  echo "Error: do not pass the token as a command-line argument (it exposes it in shell history and ps)." >&2
+  echo "Run without arguments to enter it silently, or pipe it via stdin." >&2
   exit 1
 fi
 
-# Set or replace STAKE_SESSION_TOKEN
-if grep -q "^STAKE_SESSION_TOKEN=" "$ENV_FILE"; then
-  sed -i '' "s|^STAKE_SESSION_TOKEN=.*|STAKE_SESSION_TOKEN=${TOKEN}|" "$ENV_FILE"
-else
-  echo "STAKE_SESSION_TOKEN=${TOKEN}" >> "$ENV_FILE"
+ENV_FILE="$(cd "$(dirname "$0")/.." && pwd)/.env"
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Error: .env not found at $ENV_FILE" >&2
+  exit 1
 fi
 
-# Comment out username/password if they are set (not already commented)
-sed -i '' "s|^STAKE_USERNAME=|# STAKE_USERNAME=|" "$ENV_FILE"
-sed -i '' "s|^STAKE_PASSWORD=|# STAKE_PASSWORD=|" "$ENV_FILE"
+if [[ -t 0 ]]; then
+  IFS= read -r -s -p "Enter new STAKE_SESSION_TOKEN: " TOKEN
+  echo
+else
+  IFS= read -r TOKEN || true
+fi
 
-echo "Done. STAKE_SESSION_TOKEN updated in .env; STAKE_USERNAME/STAKE_PASSWORD commented out."
+if [[ -z "$TOKEN" ]]; then
+  echo "Error: token must not be empty." >&2
+  exit 1
+fi
+
+umask 077
+STAKE_NEW_TOKEN="$TOKEN" ENV_FILE_PATH="$ENV_FILE" python3 - <<'PY'
+import os
+import tempfile
+from pathlib import Path
+
+token = os.environ["STAKE_NEW_TOKEN"]
+if "\n" in token or "\r" in token:
+    raise SystemExit("Error: token must be a single line.")
+
+env_path = Path(os.environ["ENV_FILE_PATH"])
+lines = env_path.read_text(encoding="utf-8").splitlines(keepends=True)
+out: list[str] = []
+replaced = False
+for line in lines:
+    if line.startswith("STAKE_SESSION_TOKEN="):
+        out.append(f"STAKE_SESSION_TOKEN={token}\n")
+        replaced = True
+    elif line.startswith(("STAKE_USERNAME=", "STAKE_PASSWORD=", "STAKE_OTP=")):
+        out.append(f"# {line}")
+    else:
+        out.append(line)
+
+if not replaced:
+    if out and not out[-1].endswith("\n"):
+        out[-1] += "\n"
+    out.append(f"STAKE_SESSION_TOKEN={token}\n")
+
+fd, tmp_name = tempfile.mkstemp(dir=env_path.parent, prefix=".env.tmp.")
+try:
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.writelines(out)
+    os.replace(tmp_name, env_path)
+except Exception:
+    os.unlink(tmp_name)
+    raise
+PY
+
+echo "Done. STAKE_SESSION_TOKEN updated in .env (mode 0600); bootstrap credentials commented out."

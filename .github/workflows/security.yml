@@ -15,17 +15,17 @@ jobs:
     name: security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
 
@@ -33,23 +33,36 @@ jobs:
         run: pip install pip-audit bandit semgrep
 
       - name: pip-audit
-        # Audit the app's pinned deps, not the runner's own environment.
-        run: pip-audit -r backend/requirements.txt
+        # Audit pinned requirements (with transitives) plus stake==0.13.0 directly
+        # without resolving its unused python-dotenv<0.14 constraint (installed --no-deps in Dockerfile).
+        run: |
+          pip-audit -r backend/requirements.txt
+          printf 'stake==0.13.0\n' > "$RUNNER_TEMP/stake-only.txt"
+          pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/stake-only.txt"
 
       - name: Bandit SAST
         run: bandit -r . -ll -x ./.git,./node_modules,./frontend --quiet
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '20'
+          node-version: '26'
 
       - name: npm audit
         working-directory: frontend
         run: npm audit --audit-level=high
 
       - name: Semgrep
-        run: semgrep --config=p/default --config=p/secrets --config=p/owasp-top-ten --error --quiet || true
+        run: |
+          semgrep --config=p/default --config=p/secrets --config=p/owasp-top-ten \
+            --sarif --output=semgrep-results.sarif --error --quiet
+
+      - name: Upload Semgrep results
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        if: always() && hashFiles('semgrep-results.sarif') != ''
+        with:
+          sarif_file: semgrep-results.sarif
+          category: semgrep
 
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -61,7 +74,7 @@ jobs:
           severity: CRITICAL,HIGH
 
       - name: Upload Trivy results
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        if: always() && hashFiles('trivy-results.sarif') != ''
         with:
           sarif_file: trivy-results.sarif

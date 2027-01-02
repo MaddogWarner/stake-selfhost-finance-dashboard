@@ -10,14 +10,16 @@
 services:
   db:
     image: postgres:16-alpine
+    env_file:
+      - path: ../.env
+        required: false
     environment:
-      POSTGRES_USER: stake
-      POSTGRES_PASSWORD: stake
-      POSTGRES_DB: stake_dashboard
+      POSTGRES_USER: ${POSTGRES_USER:-stake}
+      POSTGRES_DB: ${POSTGRES_DB:-stake_dashboard}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stake"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stake}"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -25,6 +27,13 @@ services:
 
   redis:
     image: redis:7-alpine
+    env_file:
+      - path: ../.env
+        required: false
+    command:
+      - sh
+      - -c
+      - 'test -n "$$REDIS_PASSWORD" || { echo "REDIS_PASSWORD must be set in .env" >&2; exit 1; }; exec redis-server --requirepass "$$REDIS_PASSWORD"'
     volumes:
       - redisdata:/data
     restart: unless-stopped
@@ -42,7 +51,7 @@ services:
       redis:
         condition: service_started
     restart: unless-stopped
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS:-127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
 
   frontend:
     image: ghcr.io/maddogwarner/stake-selfhost-finance-dashboard/frontend:${TAG:-latest}
@@ -51,6 +60,8 @@ services:
       - "${FRONTEND_HTTPS_BIND:-127.0.0.1:3443}:443"
     environment:
       HTTPS_PORT: "${HTTPS_PORT:-3443}"
+      TLS_SAN: "${TLS_SAN:-}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
     volumes:
       - certs:/etc/nginx/certs
     depends_on:

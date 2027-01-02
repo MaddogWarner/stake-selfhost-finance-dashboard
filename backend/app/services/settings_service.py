@@ -132,7 +132,8 @@ async def set_data_source(redis: Redis, db: AsyncSession, value: str) -> str:
 
 async def flush_data_source_caches(redis: Redis) -> None:
     keys: list[str] = []
-    keys.extend(await redis.keys("fundamentals:*"))
-    keys.extend(await redis.keys("news:*"))
+    for pattern in ("fundamentals:*", "news:*"):
+        async for key in redis.scan_iter(match=pattern):
+            keys.append(key)
     if keys:
         await redis.delete(*keys)

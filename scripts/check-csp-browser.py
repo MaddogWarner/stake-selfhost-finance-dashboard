@@ -18,7 +18,18 @@ EXCHANGE = "ASX"
 
 def seed_cache(key: str, value: object) -> None:
     subprocess.run(
-        ["docker", "compose", "exec", "-T", "redis", "redis-cli", "-x", "SETEX", key, "600"],
+        [
+            "docker",
+            "compose",
+            "exec",
+            "-T",
+            "redis",
+            "sh",
+            "-c",
+            'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -x SETEX "$1" 600',
+            "_",
+            key,
+        ],
         input=json.dumps(value), text=True, check=True, capture_output=True,
     )
 

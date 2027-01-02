@@ -18,14 +18,12 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  security-events: write
 
 # Each image is built twice on purpose. The first build is single-arch and
 # loaded into the local daemon so Trivy can scan a real image before anything
-# leaves the runner; only if the gate passes does the second, multi-arch build
-# push to GHCR. Previously the push happened first and Trivy ran afterwards at
-# exit-code 0, so a fixable CRITICAL shipped to users and was merely reported.
+# leaves the runner; only if the gate passes does the separate push job build
+# multi-arch and push to GHCR. Splitting scan and push jobs also keeps
+# packages: write out of pull_request validation runs.
 #
 # The scan build is amd64 only. `load: true` cannot load a multi-platform
 # result, and the OS package inventory Trivy inspects is the same across arches.
@@ -38,21 +36,17 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ github.repository }}/backend
           tags: |
@@ -63,7 +57,7 @@ jobs:
             type=sha,prefix=sha-,format=short
 
       - name: Build image for scan
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           load: true
@@ -96,7 +90,7 @@ jobs:
           cache-dir: ${{ runner.temp }}/trivy-${{ github.run_id }}-${{ github.job }}
 
       - name: Upload Trivy results — backend
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always()
         with:
           sarif_file: trivy-backend.sarif
@@ -120,9 +114,38 @@ jobs:
           cache: false
           cache-dir: ${{ runner.temp }}/trivy-${{ github.run_id }}-${{ github.job }}
 
+  backend-push:
+    if: github.event_name != 'pull_request'
+    needs: [backend]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ghcr.io/${{ github.repository }}/backend
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha,prefix=sha-,format=short
+
       - id: push
-        if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           platforms: linux/amd64,linux/arm64
@@ -135,21 +158,17 @@ jobs:
 
   frontend:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ghcr.io/${{ github.repository }}/frontend
           tags: |
@@ -160,7 +179,7 @@ jobs:
             type=sha,prefix=sha-,format=short
 
       - name: Build image for scan
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./frontend
           load: true
@@ -179,7 +198,23 @@ jobs:
           COMPOSE_PROJECT_NAME: security-headers
           FRONTEND_IMAGE: stake-frontend:scan-${{ github.sha }}
         run: |
-          printf 'services:\n  frontend:\n    image: %s\n' "$FRONTEND_IMAGE" > docker-compose.test.yml
+          PG_PASS="$(openssl rand -hex 24)"
+          REDIS_PASS="$(openssl rand -hex 24)"
+          cat > docker-compose.test.yml <<EOF
+          services:
+            db:
+              environment:
+                POSTGRES_PASSWORD: ${PG_PASS}
+            redis:
+              environment:
+                REDIS_PASSWORD: ${REDIS_PASS}
+            backend:
+              environment:
+                POSTGRES_PASSWORD: ${PG_PASS}
+                REDIS_PASSWORD: ${REDIS_PASS}
+            frontend:
+              image: ${FRONTEND_IMAGE}
+          EOF
           export COMPOSE_FILE=docker-compose.yml:docker-compose.test.yml
           docker compose build backend
           docker compose up -d --no-build
@@ -247,7 +282,7 @@ jobs:
           cache-dir: ${{ runner.temp }}/trivy-${{ github.run_id }}-${{ github.job }}
 
       - name: Upload Trivy results — frontend
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always()
         with:
           sarif_file: trivy-frontend.sarif
@@ -268,9 +303,38 @@ jobs:
           cache: false
           cache-dir: ${{ runner.temp }}/trivy-${{ github.run_id }}-${{ github.job }}
 
+  frontend-push:
+    if: github.event_name != 'pull_request'
+    needs: [frontend]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ghcr.io/${{ github.repository }}/frontend
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha,prefix=sha-,format=short
+
       - id: push
-        if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./frontend
           platforms: linux/amd64,linux/arm64
@@ -285,14 +349,14 @@ jobs:
 
   release:
     # Cut a GitHub Release once the images for a version tag are published.
-    # Depends on both image jobs, so a failed gate also blocks the release.
+    # Depends on both push jobs, so a failed gate also blocks the release.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [backend, frontend]
+    needs: [backend-push, frontend-push]
     runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Create GitHub release
         env:
