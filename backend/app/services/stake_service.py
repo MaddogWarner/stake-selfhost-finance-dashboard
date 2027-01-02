@@ -78,7 +78,11 @@ async def bootstrap_stake_token(db: AsyncSession) -> None:
         object.__setattr__(settings, "stake_username", None)
         object.__setattr__(settings, "stake_otp", None)
     except (AttributeError, TypeError) as exc:
-        logger.warning("Unable to clear Stake credentials from memory: %s", exc)
+        # Logs only the attribute/type error class, never credentials.
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
+        logger.warning(
+            "Unable to clear Stake credentials from memory: %s", type(exc).__name__
+        )
 
     logger.warning(
         "Stake session token obtained and saved. It is now persisted in the database; "

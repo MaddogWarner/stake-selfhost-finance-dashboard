@@ -140,6 +140,8 @@ async def set_stake_token_endpoint(
     try:
         await stake_client.validate_token(token)
     except Exception as exc:  # noqa: BLE001 - sanitise third-party Stake errors
+        # Logs only the exception class name, never submitted secrets.
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
         logger.warning("Stake token validation failed (%s)", type(exc).__name__)
         raise HTTPException(
             status_code=400,
@@ -169,6 +171,8 @@ async def stake_login(
     try:
         token = await stake_service.authenticate(username, password, otp)
     except Exception as exc:  # noqa: BLE001 - sanitise third-party Stake errors
+        # Logs only the exception class name, never submitted secrets.
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
         logger.warning("Stake credential login failed (%s)", type(exc).__name__)
         # 400, not 401: in this app 401 means the dashboard session is invalid
         # (the frontend interceptor logs out on it); a Stake rejection is a

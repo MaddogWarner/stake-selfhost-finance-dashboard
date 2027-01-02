@@ -77,6 +77,8 @@ async def setup(
     if not await set_password(db, password):
         logger.warning("Rejected repeat setup attempt from %s", client_ip(request))
         raise HTTPException(status_code=409, detail="Setup has already been completed.")
+    # Logs only the source IP, never the password.
+    # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
     logger.warning("Admin password set via setup wizard from %s", client_ip(request))
     token = await create_session(redis)
     _set_cookie(response, token)

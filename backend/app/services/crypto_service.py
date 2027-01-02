@@ -24,6 +24,8 @@ def initialise_crypto() -> None:
         fd = os.open(KEY_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as key_file:
             key_file.write(raw_key + b"\n")
+        # Logs only the file path, never the key material.
+        # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
         logger.info("Generated token encryption key at %s", KEY_PATH)
     try:
         _fernet = Fernet(raw_key)

@@ -10,9 +10,7 @@ SAN="DNS:localhost,IP:127.0.0.1${TLS_SAN:+,$TLS_SAN}"
 # Build the port-80 redirect allowlist from localhost, 127.0.0.1, TLS_SAN, and
 # optional ALLOWED_HOSTS so arbitrary Host headers are rejected (444).
 hosts="localhost 127.0.0.1"
-OLD_IFS="$IFS"
-IFS=","
-for entry in ${TLS_SAN:-}; do
+for entry in $(printf '%s' "${TLS_SAN:-}" | tr ',' ' '); do
     value=""
     case "$entry" in
         DNS:*) value="${entry#DNS:}" ;;
@@ -23,7 +21,6 @@ for entry in ${TLS_SAN:-}; do
         *) hosts="$hosts $value" ;;
     esac
 done
-IFS="$OLD_IFS"
 for entry in ${ALLOWED_HOSTS:-}; do
     case "$entry" in
         ""|*[!A-Za-z0-9.:-]*) ;;
