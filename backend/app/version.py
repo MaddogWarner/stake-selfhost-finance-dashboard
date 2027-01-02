@@ -1,3 +1,3 @@
 """Single source of truth for the app version. Bump here on release."""
 
-__version__ = "0.5.4"
+__version__ = "0.6.0"

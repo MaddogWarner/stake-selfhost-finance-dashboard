@@ -1,5 +1,24 @@
 # Changelog
 
+## 2027-01-02 — v0.6.0
+
+### Security
+
+- **Hardened client IP resolution and backend exposure:** removed the direct host port `8000` publish from `docker-compose.yml` (kept in `docker-compose.override.yml` for local dev), constrained Uvicorn `--forwarded-allow-ips` to loopback and private proxy CIDRs, and stopped trusting raw `X-Forwarded-For` headers directly in `rate_limit_service.py`.
+- **Fail-closed auth rate limiting and atomic Redis windows:** `/api/auth/login` (plus a 20/5min global cap), `/api/auth/setup`, `/api/admin/stake-token`, and `/api/admin/stake-login` now fail closed (`503`) if Redis is unavailable, closing the Redis-outage password oracle. Rate-limit increments use an atomic Redis Lua script.
+- **CSRF and CORS hardening:** upgraded the session cookie to `SameSite=Strict`, added server-side `Origin`, `Sec-Fetch-Site`, and `Content-Type: application/json` CSRF enforcement for state-changing requests, moved CORS origins to `CORS_ORIGINS` (HTTPS-only by default), and added `X-Requested-With: fetch` to the Axios client.
+- **Database and Redis authentication:** removed hardcoded `stake:stake` Postgres credentials and unauthenticated Redis defaults; both compose files now require `POSTGRES_PASSWORD` and `REDIS_PASSWORD` from `.env`, with `config.py` building authenticated URLs automatically.
+- **Secret and error sanitisation:** switched `StakeTokenUpdate.token` and `StakeLoginRequest.otp` to `SecretStr`, stripped raw third-party Stake exception text from logs and HTTP 400 responses, redacted FMP API keys from `httpx` errors, and restored application logging after startup Alembic migrations.
+- **Input validation and DoS resistance:** enforced strict ticker allowlist validation (`^[A-Za-z0-9][A-Za-z0-9.\-]{0,19}$`) on all API paths and schemas, replaced blocking `redis.keys()` with `scan_iter()`, offloaded `bcrypt` hashing/verification to `asyncio.to_thread()`, added rate limits to `/api/auth/logout` and `/api/version`, and added rate limiting plus an in-flight lock to `POST /api/sync`.
+- **Nginx, TLS, and operational script hardening:** added `server_tokens off`, `client_max_body_size 256k`, a port-80 `default_server` returning `444` for unrecognised `Host` headers (allowlist built from `localhost`, `127.0.0.1`, `TLS_SAN`, and optional `ALLOWED_HOSTS`), `Host $http_host` proxying, atomic `0600` TLS key creation under `umask 077`, exact certificate subject matching on auto-renewal, and stdin-only atomic `.env` updates in `scripts/rotate-token.sh`.
+- **CI/CD hardening:** removed `|| true` from Semgrep and added SARIF upload, added `stake==0.13.0` to `pip-audit`, and split `publish.yml` scan and push jobs so `packages: write` is never granted on `pull_request` runs.
+
+### Upgrade notes
+
+- Set unique random `POSTGRES_PASSWORD` and `REDIS_PASSWORD` values in `.env` before upgrading. For existing PostgreSQL volumes initialised with `stake`, run `ALTER USER stake WITH PASSWORD '<new-password>';` against the `db` container to match `.env`.
+
+- App version → `0.6.0`.
+
 ## 2026-10-10 — v0.5.4
 
 ### Dependencies
