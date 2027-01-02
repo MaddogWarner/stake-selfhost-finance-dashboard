@@ -8,48 +8,84 @@ interface ModalProps {
 
 export default function Modal({ title, onClose, children }: ModalProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  // Focus once on open; onClose is often an inline arrow, so it must not be a dependency here.
   useEffect(() => {
-    dialogRef.current?.focus();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    const handleClose = () => {
+      dialog.returnValue = '';
+      onCloseRef.current();
+    };
+    dialog.addEventListener('close', handleClose);
+
+    // Fallback light-dismiss for Safari (which does not yet support closedby="any").
+    let cleanupLightDismiss: (() => void) | undefined;
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (event: PointerEvent) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      const onPointerDown = (event: PointerEvent) => {
+        pressedOutside = isOutside(event);
+      };
+      const onPointerUp = (event: PointerEvent) => {
+        if (pressedOutside && isOutside(event)) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      };
+      dialog.addEventListener('pointerdown', onPointerDown);
+      dialog.addEventListener('pointerup', onPointerUp);
+      cleanupLightDismiss = () => {
+        dialog.removeEventListener('pointerdown', onPointerDown);
+        dialog.removeEventListener('pointerup', onPointerUp);
+      };
+    }
+
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      cleanupLightDismiss?.();
+      if (dialog.open) dialog.close();
+    };
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      className="apple-modal"
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="mt-10 w-full max-w-2xl rounded-lg border border-slate-700 bg-slate-900 p-6 shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 id={titleId} className="text-lg font-semibold text-white">{title}</h2>
+      <div className="p-6">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+          <h1 id={titleId} className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            {title}
+          </h1>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            onClick={() => dialogRef.current?.close()}
+            className="apple-tile inline-flex h-8 w-8 items-center justify-center rounded-full text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-sky-500"
             aria-label="Close"
           >
             ✕
           </button>
         </div>
-        <div className="mt-4">{children}</div>
+        <div className="mt-5">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }

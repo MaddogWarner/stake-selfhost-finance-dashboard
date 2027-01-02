@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { fetchAuthStatus, login, setup, type AuthStatus } from '../api/auth';
 import { errorMessage } from '../utils/errors';
+import ThemeToggle from './ThemeToggle';
 
 function AuthCard({ mode, onAuthenticated }: { mode: 'setup' | 'login'; onAuthenticated: () => void }) {
   const [password, setPassword] = useState('');
@@ -42,28 +44,57 @@ function AuthCard({ mode, onAuthenticated }: { mode: 'setup' | 'login'; onAuthen
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+    <main className="relative flex min-h-screen items-center justify-center bg-[var(--canvas)] px-4 text-[var(--text-primary)]">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle />
+      </div>
+      <form onSubmit={submit} className="apple-card w-full max-w-md space-y-5 rounded-3xl p-8">
         <div>
-          <h1 className="text-2xl font-semibold text-white">{isSetup ? 'Secure your dashboard' : 'Stake Dashboard'}</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            {isSetup ? 'Secure your dashboard' : 'Stake Dashboard'}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
             {isSetup
               ? 'Choose the admin password used to protect your financial dashboard. At least 12 characters, including a number and a special character.'
               : 'Enter your admin password to continue.'}
           </p>
         </div>
-        <label className="block text-sm text-slate-300">
+        <label className="block text-sm font-medium text-[var(--text-primary)]">
           Password
-          <input autoFocus type="password" autoComplete={isSetup ? 'new-password' : 'current-password'} minLength={isSetup ? 12 : undefined} required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded bg-slate-800 px-3 py-2 text-white outline-hidden ring-sky-500 focus:ring-1" />
+          <input
+            autoFocus
+            type="password"
+            autoComplete={isSetup ? 'new-password' : 'current-password'}
+            minLength={isSetup ? 12 : undefined}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="apple-input mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm outline-hidden focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+          />
         </label>
         {isSetup ? (
-          <label className="block text-sm text-slate-300">
+          <label className="block text-sm font-medium text-[var(--text-primary)]">
             Confirm password
-            <input type="password" autoComplete="new-password" minLength={12} required value={confirm} onChange={(event) => setConfirm(event.target.value)} className="mt-2 w-full rounded bg-slate-800 px-3 py-2 text-white outline-hidden ring-sky-500 focus:ring-1" />
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              required
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              className="apple-input mt-2 w-full rounded-xl px-3.5 py-2.5 text-sm outline-hidden focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+            />
           </label>
         ) : null}
-        {error ? <p className="rounded bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p> : null}
-        <button disabled={pending} className="w-full rounded bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-500 disabled:bg-slate-700">
+        {error ? (
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </p>
+        ) : null}
+        <button
+          disabled={pending}
+          className="apple-btn-primary w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
           {pending ? 'Please wait...' : isSetup ? 'Complete setup' : 'Log in'}
         </button>
       </form>
@@ -73,13 +104,19 @@ function AuthCard({ mode, onAuthenticated }: { mode: 'setup' | 'login'; onAuthen
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus | 'loading'>('loading');
+  const queryClient = useQueryClient();
+
   useEffect(() => {
     fetchAuthStatus().then(setStatus).catch(() => setStatus('unauthenticated'));
-    const unauthenticated = () => setStatus('unauthenticated');
+    const unauthenticated = () => {
+      queryClient.clear();
+      setStatus('unauthenticated');
+    };
     window.addEventListener('stake-auth-required', unauthenticated);
     return () => window.removeEventListener('stake-auth-required', unauthenticated);
-  }, []);
-  if (status === 'loading') return <main className="min-h-screen bg-slate-950" />;
+  }, [queryClient]);
+
+  if (status === 'loading') return <main className="min-h-screen bg-[var(--canvas)]" />;
   if (status === 'setup_required') return <AuthCard mode="setup" onAuthenticated={() => setStatus('authenticated')} />;
   if (status === 'unauthenticated') return <AuthCard mode="login" onAuthenticated={() => setStatus('authenticated')} />;
   return <>{children}</>;

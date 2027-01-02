@@ -12,16 +12,16 @@ export default function SettingsPanel() {
   const { mutate, isPending, isSuccess } = useUpdateSettings();
 
   return (
-    <div className="flex items-center gap-2 text-sm text-slate-400">
-      <label htmlFor="data-source" className="whitespace-nowrap">
-        Data source
+    <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+      <label htmlFor="data-source" className="whitespace-nowrap font-medium">
+        Source
       </label>
       <select
         id="data-source"
         value={settings?.data_source ?? 'both'}
         disabled={isPending}
         onChange={(event) => mutate({ data_source: event.target.value as DataSource })}
-        className="rounded bg-slate-800 px-2 py-1 text-xs text-slate-200 focus:outline-hidden"
+        className="apple-input rounded-full px-3 py-1.5 text-xs font-medium focus:outline-hidden focus:ring-1 focus:ring-sky-500"
       >
         {(Object.entries(SOURCE_LABELS) as [DataSource, string][]).map(([value, label]) => (
           <option key={value} value={value}>
@@ -29,7 +29,9 @@ export default function SettingsPanel() {
           </option>
         ))}
       </select>
-      {isSuccess ? <span className="text-xs text-emerald-400">Saved</span> : null}
+      {isSuccess ? (
+        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Saved</span>
+      ) : null}
     </div>
   );
 }

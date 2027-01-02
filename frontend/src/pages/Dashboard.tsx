@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import RefreshControls from '../components/RefreshControls';
 import SettingsPanel from '../components/SettingsPanel';
 import StakeConnect from '../components/StakeConnect';
+import ThemeToggle from '../components/ThemeToggle';
 import { useHoldings, useStakeStatus, useSyncStake, useUsage, useVersion, useWatchlist } from '../hooks/useHoldings';
 import type { Exchange, FeedAsset, MarketTab } from '../types';
 import { logout } from '../api/auth';
@@ -69,40 +70,31 @@ export default function Dashboard() {
   }, [holdings.data, kind, watchlist.data]);
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <header className="flex flex-col gap-4 border-b border-slate-800 pb-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal text-white">Stake Dashboard</h1>
-            <div className="mt-2 flex flex-wrap gap-2">
+    <main className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)]">
+      <header className="apple-chrome sticky top-0 z-30">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+              Stake Dashboard
+            </h1>
+            <div className="flex flex-wrap items-center gap-1.5">
               <MarketStatusBadge exchange="ASX" />
               <MarketStatusBadge exchange="NYSE" />
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <SettingsPanel />
-            <RefreshControls />
-            <span className="rounded border border-slate-700 px-3 py-2 text-sm text-slate-300">
-              API Usage: {usage.data?.fmp?.today ?? 0}
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800"
-            >
-              Log out
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => setModal('manage')}
-              className="rounded bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-white"
+              className="apple-btn-secondary rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500"
             >
               Manage
             </button>
             <button
               type="button"
               onClick={() => setModal('stake')}
-              className="rounded border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+              className="apple-btn-secondary rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500"
             >
               Connect Stake
             </button>
@@ -110,26 +102,39 @@ export default function Dashboard() {
               type="button"
               onClick={() => sync.mutate()}
               disabled={sync.isPending}
-              className="rounded bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-700"
+              className="apple-btn-primary rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {sync.isPending ? 'Syncing' : 'Sync'}
+              {sync.isPending ? 'Syncing...' : 'Sync'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+            >
+              Log out
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {sync.isError || logoutError ? (
-          <div role="alert" className="mt-4 rounded border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            {logoutError ?? `Sync failed: ${errorMessage(sync.error)}`}
+          <div
+            role="alert"
+            className="mb-5 flex items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+          >
+            <span aria-hidden="true">!</span>
+            <span>{logoutError ?? `Sync failed: ${errorMessage(sync.error)}`}</span>
           </div>
         ) : null}
 
         {showStakeBanner ? (
           <div
             className={clsx(
-              'mt-4 flex flex-col gap-3 rounded border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between',
+              'mb-5 flex flex-col gap-3 rounded-2xl border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between',
               tokenState === 'expired'
-                ? 'border-red-500/40 bg-red-500/10 text-red-100'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-100',
+                ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-200'
+                : 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200',
             )}
           >
             <span>
@@ -140,32 +145,38 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setStakeBannerDismissed(true)}
-              className="self-start rounded border border-current px-3 py-1 text-xs font-semibold text-current hover:bg-white/10 sm:self-auto"
+              className="self-start rounded-full border border-current px-3 py-1 text-xs font-medium text-current transition-colors hover:bg-black/5 dark:hover:bg-white/10 sm:self-auto"
             >
               Dismiss
             </button>
           </div>
         ) : null}
 
-        <section className="mt-5 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {marketTabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setMarket(tab.value)}
-                aria-pressed={market === tab.value}
-                className={clsx(
-                  'rounded px-3 py-2 text-sm font-semibold',
-                  market === tab.value ? 'bg-slate-100 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+        <section
+          aria-label="Filters and refresh controls"
+          className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="apple-segmented inline-flex rounded-full p-1">
+              {marketTabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setMarket(tab.value)}
+                  aria-pressed={market === tab.value}
+                  className={clsx(
+                    'rounded-full px-3.5 py-1 text-sm font-medium transition-all focus:outline-hidden focus:ring-1 focus:ring-sky-500',
+                    market === tab.value
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="apple-segmented inline-flex rounded-full p-1">
               {kindTabs.map((tab) => (
                 <button
                   key={tab}
@@ -173,38 +184,52 @@ export default function Dashboard() {
                   onClick={() => setKind(tab)}
                   aria-pressed={kind === tab}
                   className={clsx(
-                    'rounded px-3 py-2 text-sm',
-                    kind === tab ? 'bg-sky-500/20 text-sky-200' : 'bg-slate-800 text-slate-400 hover:bg-slate-700',
+                    'rounded-full px-3.5 py-1 text-sm font-medium transition-all focus:outline-hidden focus:ring-1 focus:ring-sky-500',
+                    kind === tab
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                   )}
                 >
                   {tab}
                 </button>
               ))}
             </div>
-            <span className="text-sm text-slate-500">Market status: ASX / NYSE</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SettingsPanel />
+            <RefreshControls />
+            <span className="apple-tile tabular-nums rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+              API Usage: {usage.data?.fmp?.today ?? 0}
+            </span>
           </div>
         </section>
 
-        <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {assets.map((asset) => (
             <FeedCard key={`${asset.ticker}:${asset.exchange}:${asset.kind}`} asset={asset} />
           ))}
         </section>
 
         {!assets.length ? (
-          <div className="mt-10 rounded-lg border border-dashed border-slate-700 p-8 text-center text-slate-400">
-            Nothing tracked yet. Use <span className="font-semibold text-slate-200">Manage</span> to add holdings or
-            watchlist tickers, or <span className="font-semibold text-slate-200">Connect Stake</span> to sync automatically.
+          <div className="apple-card mt-10 rounded-2xl p-10 text-center text-sm text-[var(--text-secondary)]">
+            Nothing tracked yet. Use{' '}
+            <span className="font-semibold text-[var(--text-primary)]">Manage</span> to add holdings or watchlist
+            tickers, or <span className="font-semibold text-[var(--text-primary)]">Connect Stake</span> to sync
+            automatically.
           </div>
         ) : null}
 
         {(holdings.isError || watchlist.isError) && (
-          <div className="mt-6 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+          <div
+            role="alert"
+            className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
+          >
             Unable to load portfolio data from the backend.
           </div>
         )}
 
-        <footer className="mt-10 border-t border-slate-800 pt-4 text-center text-xs text-slate-600">
+        <footer className="mt-12 border-t border-[var(--border-subtle)] pt-5 text-center text-xs text-[var(--text-secondary)]">
           Stake Dashboard{version.data ? ` v${version.data}` : ''}
         </footer>
       </div>
