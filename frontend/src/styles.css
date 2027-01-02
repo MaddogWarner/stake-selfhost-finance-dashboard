@@ -1,8 +1,183 @@
 @import "tailwindcss" source(none);
 @config "../tailwind.config.ts";
 
-/* Preserve the v3 form defaults used by the dashboard. */
+:root {
+  color-scheme: light dark;
+
+  --apple-canvas-light: #f5f5f7;
+  --apple-canvas-dark: #000000;
+  --apple-surface-light: #ffffff;
+  --apple-surface-dark: #1c1c1e;
+  --apple-surface-secondary-light: #f2f2f7;
+  --apple-surface-secondary-dark: #2c2c2e;
+  --apple-surface-chrome-light: rgba(245, 245, 247, 0.82);
+  --apple-surface-chrome-dark: rgba(18, 18, 20, 0.82);
+  --apple-border-light: rgba(0, 0, 0, 0.1);
+  --apple-border-dark: rgba(255, 255, 255, 0.13);
+  --apple-border-strong-light: rgba(0, 0, 0, 0.18);
+  --apple-border-strong-dark: rgba(255, 255, 255, 0.22);
+  --apple-text-light: #1d1d1f;
+  --apple-text-dark: #f5f5f7;
+  --apple-text-secondary-light: #515154;
+  --apple-text-secondary-dark: #a1a1a6;
+  --apple-accent-light: #0071e3;
+  --apple-accent-dark: #0a84ff;
+  --apple-accent-hover-light: #0066cc;
+  --apple-accent-hover-dark: #409cff;
+  --apple-green-light: #18794e;
+  --apple-green-dark: #30d158;
+  --apple-red-light: #c92a2a;
+  --apple-red-dark: #ff453a;
+  --apple-amber-light: #9a5b13;
+  --apple-amber-dark: #ffd60a;
+  --apple-scrollbar-thumb-light: #a1a1a6;
+  --apple-scrollbar-thumb-dark: #636366;
+  --apple-scrollbar-track-light: #f5f5f7;
+  --apple-scrollbar-track-dark: #000000;
+
+  /* Default (light) fallback tokens for browsers without light-dark() */
+  --canvas: var(--apple-canvas-light);
+  --surface: var(--apple-surface-light);
+  --surface-secondary: var(--apple-surface-secondary-light);
+  --surface-chrome: var(--apple-surface-chrome-light);
+  --border-subtle: var(--apple-border-light);
+  --border-strong: var(--apple-border-strong-light);
+  --text-primary: var(--apple-text-light);
+  --text-secondary: var(--apple-text-secondary-light);
+  --accent: var(--apple-accent-light);
+  --accent-hover: var(--apple-accent-hover-light);
+  --positive: var(--apple-green-light);
+  --negative: var(--apple-red-light);
+  --warning: var(--apple-amber-light);
+  --scrollbar-thumb: var(--apple-scrollbar-thumb-light);
+  --scrollbar-track: var(--apple-scrollbar-track-light);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.04);
+  --card-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.06), 0 12px 28px rgba(0, 0, 0, 0.08);
+  --modal-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Mirror <meta name="color-scheme"> back to CSS color-scheme */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Dark tokens fallback for browsers without light-dark() */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: var(--apple-canvas-dark);
+    --surface: var(--apple-surface-dark);
+    --surface-secondary: var(--apple-surface-secondary-dark);
+    --surface-chrome: var(--apple-surface-chrome-dark);
+    --border-subtle: var(--apple-border-dark);
+    --border-strong: var(--apple-border-strong-dark);
+    --text-primary: var(--apple-text-dark);
+    --text-secondary: var(--apple-text-secondary-dark);
+    --accent: var(--apple-accent-dark);
+    --accent-hover: var(--apple-accent-hover-dark);
+    --positive: var(--apple-green-dark);
+    --negative: var(--apple-red-dark);
+    --warning: var(--apple-amber-dark);
+    --scrollbar-thumb: var(--apple-scrollbar-thumb-dark);
+    --scrollbar-track: var(--apple-scrollbar-track-dark);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.28);
+    --card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.4);
+    --modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+}
+
+:root[data-theme="dark"] {
+  --canvas: var(--apple-canvas-dark);
+  --surface: var(--apple-surface-dark);
+  --surface-secondary: var(--apple-surface-secondary-dark);
+  --surface-chrome: var(--apple-surface-chrome-dark);
+  --border-subtle: var(--apple-border-dark);
+  --border-strong: var(--apple-border-strong-dark);
+  --text-primary: var(--apple-text-dark);
+  --text-secondary: var(--apple-text-secondary-dark);
+  --accent: var(--apple-accent-dark);
+  --accent-hover: var(--apple-accent-hover-dark);
+  --positive: var(--apple-green-dark);
+  --negative: var(--apple-red-dark);
+  --warning: var(--apple-amber-dark);
+  --scrollbar-thumb: var(--apple-scrollbar-thumb-dark);
+  --scrollbar-track: var(--apple-scrollbar-track-dark);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.28);
+  --card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.4);
+  --modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --canvas: light-dark(var(--apple-canvas-light), var(--apple-canvas-dark));
+    --surface: light-dark(var(--apple-surface-light), var(--apple-surface-dark));
+    --surface-secondary: light-dark(
+      var(--apple-surface-secondary-light),
+      var(--apple-surface-secondary-dark)
+    );
+    --surface-chrome: light-dark(
+      var(--apple-surface-chrome-light),
+      var(--apple-surface-chrome-dark)
+    );
+    --border-subtle: light-dark(var(--apple-border-light), var(--apple-border-dark));
+    --border-strong: light-dark(var(--apple-border-strong-light), var(--apple-border-strong-dark));
+    --text-primary: light-dark(var(--apple-text-light), var(--apple-text-dark));
+    --text-secondary: light-dark(var(--apple-text-secondary-light), var(--apple-text-secondary-dark));
+    --accent: light-dark(var(--apple-accent-light), var(--apple-accent-dark));
+    --accent-hover: light-dark(var(--apple-accent-hover-light), var(--apple-accent-hover-dark));
+    --positive: light-dark(var(--apple-green-light), var(--apple-green-dark));
+    --negative: light-dark(var(--apple-red-light), var(--apple-red-dark));
+    --warning: light-dark(var(--apple-amber-light), var(--apple-amber-dark));
+    --scrollbar-thumb: light-dark(
+      var(--apple-scrollbar-thumb-light),
+      var(--apple-scrollbar-thumb-dark)
+    );
+    --scrollbar-track: light-dark(
+      var(--apple-scrollbar-track-light),
+      var(--apple-scrollbar-track-dark)
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --canvas: Canvas;
+    --surface: Canvas;
+    --surface-secondary: Canvas;
+    --surface-chrome: Canvas;
+    --border-subtle: CanvasText;
+    --border-strong: CanvasText;
+    --text-primary: CanvasText;
+    --text-secondary: GrayText;
+    --accent: Highlight;
+    --positive: CanvasText;
+    --negative: CanvasText;
+    --warning: CanvasText;
+  }
+}
+
+/* Preserve form defaults and Apple system typography. */
 @layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue",
+      system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--canvas);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
   input::placeholder,
   textarea::placeholder {
     color: var(--color-gray-400);
@@ -14,7 +189,86 @@
   }
 }
 
-body {
-  margin: 0;
-  background: #0f172a;
+/* Native <dialog> modal backdrop and scroll containment */
+dialog.apple-modal:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--modal-shadow);
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  overflow: auto;
+}
+
+dialog.apple-modal::backdrop {
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.apple-chrome {
+  background-color: var(--surface-chrome);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.apple-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.apple-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.apple-tile {
+  background-color: var(--surface-secondary);
+}
+
+.apple-segmented {
+  background-color: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.apple-input {
+  background-color: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.apple-input:focus {
+  border-color: var(--accent);
+}
+
+.apple-btn-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.apple-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.apple-btn-secondary {
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.apple-btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-secondary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

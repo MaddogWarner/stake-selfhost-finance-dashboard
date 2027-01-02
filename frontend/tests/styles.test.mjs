@@ -23,10 +23,10 @@ function hasDeclaration(selector, property, value) {
   assert.ok(declarations(selector, property).includes(value), `${selector}: ${property} = ${value}`);
 }
 
-test('dashboard layout and colours survive production CSS generation', () => {
+test('dashboard layout and light/dark theme tokens survive production CSS generation', () => {
   hasDeclaration('.flex', 'display', 'flex');
-  hasDeclaration('.bg-slate-900', 'background-color', 'var(--color-slate-900)');
-  hasDeclaration('.rounded', 'border-radius', '.25rem');
+  hasDeclaration(':root', 'color-scheme', 'light dark');
+  hasDeclaration('.rounded-2xl', 'border-radius', 'var(--radius-2xl)');
   hasDeclaration('.md\\:flex-row', 'flex-direction', 'row');
   hasDeclaration('.sm\\:grid-cols-2', 'grid-template-columns', 'repeat(2,minmax(0,1fr))');
 });
@@ -53,5 +53,5 @@ test('forms retain focus rings and an outline in forced-colours mode', () => {
 test('form defaults and disabled controls survive the upgrade', () => {
   hasDeclaration('input::placeholder,textarea::placeholder', 'color', 'var(--color-gray-400)');
   hasDeclaration('button:not(:disabled),[role=button]:not(:disabled)', 'cursor', 'pointer');
-  hasDeclaration('.disabled\\:bg-slate-700:disabled', 'background-color', 'var(--color-slate-700)');
+  hasDeclaration('.disabled\\:opacity-50:disabled', 'opacity', '.5');
 });

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02 — v0.6.1
+
+### UI & UX
+
+- **Apple-inspired light and dark themes with header toggle:** added a `ThemeProvider` and header/sign-in `ThemeToggle` built on `<meta name="color-scheme" content="light dark">` and `:root` `color-scheme` / `light-dark()` tokens (with fallbacks for Safari 16.4+ and Forced Colors Mode, and zero inline scripts so the strict CSP stays intact). Follows the OS theme by default, persists explicit overrides in `localStorage`, syncs across tabs, and returns to system tracking when toggled back to match the OS preference.
+- **Refined dashboard layout and typography:** switched to the Apple system font stack (`-apple-system`, SF Pro) with `tabular-nums` on financial figures, added a sticky translucent frosted-glass header, replaced filter buttons with pill segmented controls, decluttered toolbar controls, and updated cards, sparklines, tooltips, status pills, and signal badges with directional `▲`/`▼` glyphs for both light and dark modes.
+- **Native `<dialog>` modals and cache hygiene:** migrated `Modal` to the native `<dialog>` element (`showModal()`, blurred `::backdrop`, `overscroll-behavior: contain`, `closedby="any"` plus Safari light-dismiss fallback), cleared the TanStack Query cache on session expiry (`stake-auth-required`), and added `rel="noopener noreferrer"` on external news links.
+
+- App version → `0.6.1`.
+
 ## 2027-01-02 — v0.6.0
 
 ### Security

@@ -29,10 +29,19 @@ export default function MarketStatusBadge({ exchange }: { exchange: Exchange }) 
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded px-2 py-1 text-xs font-semibold',
-        open ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-300',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide',
+        open
+          ? 'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+          : 'apple-tile border-[var(--border-subtle)] text-[var(--text-secondary)]',
       )}
     >
+      <span
+        aria-hidden="true"
+        className={clsx(
+          'h-1.5 w-1.5 rounded-full',
+          open ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-neutral-400 dark:bg-neutral-500',
+        )}
+      />
       {exchange} {open ? 'OPEN' : 'CLOSED'}
     </span>
   );

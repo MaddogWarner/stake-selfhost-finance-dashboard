@@ -30,15 +30,15 @@ export default function RefreshControls() {
   };
 
   return (
-    <div className="flex items-center gap-2 text-sm text-slate-400">
-      <label htmlFor="auto-refresh" className="whitespace-nowrap">
-        Auto-refresh
+    <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+      <label htmlFor="auto-refresh" className="whitespace-nowrap font-medium">
+        Refresh
       </label>
       <select
         id="auto-refresh"
         value={intervalMs === false ? 'off' : String(intervalMs)}
         onChange={(event) => setIntervalMs(event.target.value === 'off' ? false : Number(event.target.value))}
-        className="rounded bg-slate-800 px-2 py-1 text-xs text-slate-200 focus:outline-hidden"
+        className="apple-input rounded-full px-3 py-1.5 text-xs font-medium focus:outline-hidden focus:ring-1 focus:ring-sky-500"
       >
         {OPTIONS.map((option) => (
           <option key={option.label} value={option.value === false ? 'off' : String(option.value)}>
@@ -50,12 +50,12 @@ export default function RefreshControls() {
         type="button"
         onClick={handleRefresh}
         disabled={refreshing}
-        className="rounded border border-slate-700 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="apple-btn-secondary rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {refreshing ? 'Refreshing' : 'Refresh'}
+        {refreshing ? 'Refreshing...' : 'Refresh'}
       </button>
       {confirmed ? (
-        <span className="rounded bg-emerald-500/15 px-2 py-1 text-xs font-semibold text-emerald-300">
+        <span className="rounded-full bg-emerald-500/12 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
           Refresh successful
         </span>
       ) : null}

@@ -14,11 +14,11 @@ import { errorMessage } from '../utils/errors';
 const EXCHANGES: Exchange[] = ['ASX', 'NYSE'];
 
 const inputClass =
-  'rounded bg-slate-800 px-2 py-1 text-sm text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:opacity-50';
+  'apple-input rounded-xl px-3 py-1.5 text-sm focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:opacity-50';
 const sourceBadge = (source: string) =>
   source === 'stake'
-    ? 'rounded bg-sky-500/15 px-2 py-0.5 text-xs text-sky-300'
-    : 'rounded bg-slate-700 px-2 py-0.5 text-xs text-slate-300';
+    ? 'rounded-full bg-sky-500/12 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300'
+    : 'apple-tile rounded-full px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]';
 
 export default function ManageAssets() {
   const holdings = useHoldings();
@@ -85,7 +85,7 @@ export default function ManageAssets() {
     <div className="space-y-8">
       {/* Holdings */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Holdings</h3>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Holdings</h2>
         <form onSubmit={submitHolding} className="flex flex-wrap items-end gap-2">
           <input
             aria-label="Holding ticker"
@@ -131,27 +131,35 @@ export default function ManageAssets() {
           <button
             type="submit"
             disabled={createHolding.isPending || updateHolding.isPending}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:bg-slate-700"
+            className="apple-btn-primary rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:opacity-50"
           >
             {editingId !== null ? 'Save' : 'Add'}
           </button>
           {editingId !== null ? (
-            <button type="button" onClick={resetHoldingForm} className="px-2 py-1.5 text-sm text-slate-400 hover:text-white">
+            <button
+              type="button"
+              onClick={resetHoldingForm}
+              className="rounded-full px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
               Cancel
             </button>
           ) : null}
         </form>
-        {holdingError ? <p className="text-xs text-red-300">{errorMessage(holdingError)}</p> : null}
-        <ul className="divide-y divide-slate-800 rounded border border-slate-800">
+        {holdingError ? (
+          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            {errorMessage(holdingError)}
+          </p>
+        ) : null}
+        <ul className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
           {(holdings.data ?? []).map((h) => (
-            <li key={h.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+            <li key={h.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-100">{h.ticker}</span>
-                <span className="text-xs text-slate-500">{h.exchange}</span>
+                <span className="font-semibold text-[var(--text-primary)]">{h.ticker}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{h.exchange}</span>
                 <span className={sourceBadge(h.source)}>{h.source === 'stake' ? 'Stake' : 'Manual'}</span>
               </div>
-              <div className="flex items-center gap-3 text-slate-400">
-                <span>
+              <div className="flex items-center gap-3 text-[var(--text-secondary)]">
+                <span className="tabular-nums">
                   {h.quantity} @ {h.avg_cost ?? '-'}
                 </span>
                 <button
@@ -159,14 +167,14 @@ export default function ManageAssets() {
                   onClick={() => startEdit(h.id, h.ticker, h.exchange, h.quantity, h.avg_cost)}
                   disabled={h.source === 'stake'}
                   title={h.source === 'stake' ? 'Stake holdings are updated by sync' : undefined}
-                  className="text-sky-300 hover:text-sky-200 disabled:cursor-not-allowed disabled:text-slate-600"
+                  className="font-medium text-[var(--accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => window.confirm(`Delete holding ${h.ticker}?`) && deleteHolding.mutate(h.id)}
-                  className="text-red-300 hover:text-red-200"
+                  className="font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   Delete
                 </button>
@@ -174,14 +182,14 @@ export default function ManageAssets() {
             </li>
           ))}
           {!(holdings.data ?? []).length ? (
-            <li className="px-3 py-2 text-sm text-slate-500">No holdings yet.</li>
+            <li className="px-3.5 py-3 text-sm text-[var(--text-secondary)]">No holdings yet.</li>
           ) : null}
         </ul>
       </section>
 
       {/* Watchlist */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Watchlist</h3>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Watchlist</h2>
         <form onSubmit={submitWatchlist} className="flex flex-wrap items-end gap-2">
           <input
             aria-label="Watchlist ticker"
@@ -205,31 +213,35 @@ export default function ManageAssets() {
           <button
             type="submit"
             disabled={addWatchlist.isPending}
-            className="rounded bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:bg-slate-700"
+            className="apple-btn-primary rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:opacity-50"
           >
             Add
           </button>
         </form>
-        {watchlistError ? <p className="text-xs text-red-300">{errorMessage(watchlistError)}</p> : null}
-        <ul className="divide-y divide-slate-800 rounded border border-slate-800">
+        {watchlistError ? (
+          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            {errorMessage(watchlistError)}
+          </p>
+        ) : null}
+        <ul className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
           {(watchlist.data ?? []).map((w) => (
-            <li key={w.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+            <li key={w.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-100">{w.ticker}</span>
-                <span className="text-xs text-slate-500">{w.exchange}</span>
+                <span className="font-semibold text-[var(--text-primary)]">{w.ticker}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{w.exchange}</span>
                 <span className={sourceBadge(w.source)}>{w.source === 'stake' ? 'Stake' : 'Manual'}</span>
               </div>
               <button
                 type="button"
                 onClick={() => window.confirm(`Remove ${w.ticker} from watchlist?`) && removeWatchlist.mutate(w.id)}
-                className="text-red-300 hover:text-red-200"
+                className="font-medium text-red-700 hover:underline dark:text-red-300"
               >
                 Delete
               </button>
             </li>
           ))}
           {!(watchlist.data ?? []).length ? (
-            <li className="px-3 py-2 text-sm text-slate-500">No watchlist entries yet.</li>
+            <li className="px-3.5 py-3 text-sm text-[var(--text-secondary)]">No watchlist entries yet.</li>
           ) : null}
         </ul>
       </section>

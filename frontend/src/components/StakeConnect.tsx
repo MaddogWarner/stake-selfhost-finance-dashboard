@@ -76,23 +76,24 @@ export default function StakeConnect() {
   };
 
   return (
-    <div className="space-y-4 text-sm text-slate-300">
-      <div className="flex items-center gap-2">
+    <div className="space-y-4 text-sm text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-center gap-2">
         <span className={clsx('h-2.5 w-2.5 rounded-full', dotClass)} />
-        <span className="font-medium text-slate-200">
-          {statusCopy}
-        </span>
+        <span className="font-medium text-[var(--text-primary)]">{statusCopy}</span>
         {connected && lastSync ? (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[var(--text-secondary)]">
             Last sync {new Date(lastSync).toLocaleString('en-AU')}
           </span>
         ) : null}
-        {age ? <span className="text-xs text-slate-500">{age}</span> : null}
+        {age ? <span className="text-xs text-[var(--text-secondary)]">{age}</span> : null}
       </div>
 
-      <form onSubmit={handleLoginSubmit} className="space-y-3 rounded border border-slate-800 bg-slate-950/40 p-3">
+      <form
+        onSubmit={handleLoginSubmit}
+        className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--canvas)] p-4"
+      >
         <div className="grid gap-3 sm:grid-cols-2">
-          <label htmlFor="stake-username" className="block text-xs text-slate-400">
+          <label htmlFor="stake-username" className="block text-xs font-medium text-[var(--text-secondary)]">
             Username
             <input
               id="stake-username"
@@ -100,10 +101,10 @@ export default function StakeConnect() {
               autoComplete="username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
-              className="mt-1 w-full rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+              className="apple-input mt-1 w-full rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-sky-500"
             />
           </label>
-          <label htmlFor="stake-password" className="block text-xs text-slate-400">
+          <label htmlFor="stake-password" className="block text-xs font-medium text-[var(--text-secondary)]">
             Password
             <input
               id="stake-password"
@@ -111,17 +112,17 @@ export default function StakeConnect() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 w-full rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+              className="apple-input mt-1 w-full rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-sky-500"
             />
           </label>
         </div>
         {otpPrompted ? (
-          <p className="rounded bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-            If your credentials are correct and 2FA is enabled, Stake has just sent you a
-            code. Enter it below and connect again.
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+            If your credentials are correct and 2FA is enabled, Stake has just sent you a code. Enter it below and
+            connect again.
           </p>
         ) : null}
-        <label htmlFor="stake-otp" className="block text-xs text-slate-400">
+        <label htmlFor="stake-otp" className="block text-xs font-medium text-[var(--text-secondary)]">
           2FA code - required if your account has 2FA enabled
           <input
             id="stake-otp"
@@ -131,38 +132,51 @@ export default function StakeConnect() {
             autoComplete="one-time-code"
             value={otp}
             onChange={(event) => setOtp(event.target.value)}
-            className="mt-1 w-full rounded bg-slate-800 px-3 py-2 text-sm text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+            className="apple-input mt-1 w-full rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-sky-500"
           />
         </label>
         <button
           type="submit"
           disabled={loginMutation.isPending || !username.trim() || !password}
-          className="rounded bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-700"
+          className="apple-btn-primary rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loginMutation.isPending ? 'Connecting...' : connected ? 'Re-connect' : 'Connect'}
         </button>
-        {loginMutation.isSuccess ? <p className="text-xs text-emerald-400">Stake connected.</p> : null}
-        {loginMutation.error ? <p className="text-xs text-red-300">{errorMessage(loginMutation.error)}</p> : null}
+        {loginMutation.isSuccess ? (
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Stake connected.</p>
+        ) : null}
+        {loginMutation.error ? (
+          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+            {errorMessage(loginMutation.error)}
+          </p>
+        ) : null}
       </form>
 
-      <details className="rounded border border-slate-800 bg-slate-950/40 p-3 text-xs text-slate-400">
-        <summary className="cursor-pointer text-slate-300">Or paste a session token manually</summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-4">
+      <details className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--canvas)] p-4 text-xs text-[var(--text-secondary)]">
+        <summary className="cursor-pointer font-medium text-[var(--text-primary)]">
+          Or paste a session token manually
+        </summary>
+        <ol className="mt-2.5 list-decimal space-y-1 pl-4 leading-relaxed">
           <li>
-            Log in at <span className="text-slate-200">trading.hellostake.com</span> in your browser.
+            Log in at <span className="font-medium text-[var(--text-primary)]">trading.hellostake.com</span> in your
+            browser.
           </li>
-          <li>Open DevTools (F12) → <span className="text-slate-200">Network</span> tab, then click around the app.</li>
           <li>
-            Click any request to <span className="text-slate-200">api2.prd.hellostake.com</span> and find the{' '}
-            <span className="text-slate-200">Stake-Session-Token</span> request header.
+            Open DevTools (F12) → <span className="font-medium text-[var(--text-primary)]">Network</span> tab, then
+            click around the app.
+          </li>
+          <li>
+            Click any request to{' '}
+            <span className="font-medium text-[var(--text-primary)]">api2.prd.hellostake.com</span> and find the{' '}
+            <span className="font-medium text-[var(--text-primary)]">Stake-Session-Token</span> request header.
           </li>
           <li>Copy its value and paste it below. Tokens last ~30 days.</li>
         </ol>
         <p className="mt-2">
           Stake sync is optional — your manually added holdings and watchlist work without it.
         </p>
-        <form onSubmit={handleTokenSubmit} className="mt-3 space-y-2">
-          <label htmlFor="stake-token" className="block text-xs text-slate-400">
+        <form onSubmit={handleTokenSubmit} className="mt-3 space-y-2.5">
+          <label htmlFor="stake-token" className="block text-xs font-medium text-[var(--text-secondary)]">
             Stake-Session-Token
           </label>
           <input
@@ -172,17 +186,23 @@ export default function StakeConnect() {
             value={token}
             onChange={(event) => setToken(event.target.value)}
             placeholder="Paste token here"
-            className="w-full rounded bg-slate-800 px-3 py-2 text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+            className="apple-input w-full rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-sky-500"
           />
           <button
             type="submit"
             disabled={tokenMutation.isPending || !token.trim()}
-            className="rounded bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-700"
+            className="apple-btn-primary rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-hidden focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tokenMutation.isPending ? 'Validating...' : connected ? 'Update token' : 'Connect'}
           </button>
-          {tokenMutation.isSuccess ? <p className="text-xs text-emerald-400">Token saved and validated.</p> : null}
-          {tokenMutation.error ? <p className="text-xs text-red-300">{errorMessage(tokenMutation.error)}</p> : null}
+          {tokenMutation.isSuccess ? (
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Token saved and validated.</p>
+          ) : null}
+          {tokenMutation.error ? (
+            <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+              {errorMessage(tokenMutation.error)}
+            </p>
+          ) : null}
         </form>
       </details>
     </div>
