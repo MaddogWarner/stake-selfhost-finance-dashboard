@@ -33,11 +33,12 @@ jobs:
         run: pip install pip-audit bandit semgrep
 
       - name: pip-audit
-        # Audit pinned requirements plus stake==0.13.0 (installed --no-deps in Dockerfile).
+        # Audit pinned requirements (with transitives) plus stake==0.13.0 directly
+        # without resolving its unused python-dotenv<0.14 constraint (installed --no-deps in Dockerfile).
         run: |
           pip-audit -r backend/requirements.txt
           printf 'stake==0.13.0\n' > "$RUNNER_TEMP/stake-only.txt"
-          pip-audit --no-deps -r "$RUNNER_TEMP/stake-only.txt"
+          pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/stake-only.txt"
 
       - name: Bandit SAST
         run: bandit -r . -ll -x ./.git,./node_modules,./frontend --quiet
@@ -74,6 +75,6 @@ jobs:
 
       - name: Upload Trivy results
         uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && hashFiles('trivy-results.sarif') != ''
         with:
           sarif_file: trivy-results.sarif
