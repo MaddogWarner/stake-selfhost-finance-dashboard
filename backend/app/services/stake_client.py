@@ -75,11 +75,17 @@ def _client(stake: Any, request: Any, exchange: Any) -> Any:
     return stake.StakeClient(request, **kwargs)
 
 
+def _safe_error_label(exc: Exception) -> str:
+    status = getattr(exc, "status", None)
+    if isinstance(status, int):
+        return f"{type(exc).__name__} (HTTP {status})"
+    return type(exc).__name__
+
+
 async def get_holdings() -> list[dict[str, Any]]:
     stake = _import_stake()
     request = stake.SessionTokenLoginRequest(token=_require_token())
     holdings: list[dict[str, Any]] = []
-    errors: list[str] = []
     any_success = False
 
     for label, exchange in _exchange_targets(stake):
@@ -106,13 +112,12 @@ async def get_holdings() -> list[dict[str, Any]]:
                         }
                     )
         except Exception as exc:  # noqa: BLE001 - tolerate per-exchange failure
-            errors.append(f"{label}: {exc}")
-            logger.warning("Stake holdings fetch failed for %s: %s", label, exc)
+            logger.warning(
+                "Stake holdings fetch failed for %s (%s)", label, _safe_error_label(exc)
+            )
 
     if not any_success:
-        raise RuntimeError(
-            "Stake sync failed — token may be invalid or expired. " + "; ".join(errors)
-        )
+        raise RuntimeError("Stake sync failed — token may be invalid or expired.")
     return holdings
 
 
@@ -121,7 +126,6 @@ async def get_watchlist() -> list[dict[str, str]]:
     request = stake.SessionTokenLoginRequest(token=_require_token())
     watchlist: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
-    errors: list[str] = []
     any_success = False
 
     for label, exchange in _exchange_targets(stake):
@@ -145,13 +149,14 @@ async def get_watchlist() -> list[dict[str, str]]:
                         seen.add(key)
                         watchlist.append({"ticker": key[0], "exchange": key[1]})
         except Exception as exc:  # noqa: BLE001 - tolerate per-exchange failure
-            errors.append(f"{label}: {exc}")
-            logger.warning("Stake watchlist fetch failed for %s: %s", label, exc)
+            logger.warning(
+                "Stake watchlist fetch failed for %s (%s)",
+                label,
+                _safe_error_label(exc),
+            )
 
     if not any_success:
-        raise RuntimeError(
-            "Stake sync failed — token may be invalid or expired. " + "; ".join(errors)
-        )
+        raise RuntimeError("Stake sync failed — token may be invalid or expired.")
     return watchlist
 
 
@@ -165,7 +170,11 @@ async def _fetch_watchlist_instruments(stake: Any, session: Any, wl: Any) -> lis
         detail = await session.watchlist.watchlist(request_cls(watchlist_id=wid))
         return _attr(detail, "instruments") or []
     except Exception as exc:  # noqa: BLE001
-        logger.debug("Stake watchlist detail fetch failed for %s: %s", wid, exc)
+        logger.debug(
+            "Stake watchlist detail fetch failed for %s (%s)",
+            wid,
+            _safe_error_label(exc),
+        )
         return []
 
 

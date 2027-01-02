@@ -61,7 +61,7 @@ async def bootstrap_stake_token(db: AsyncSession) -> None:
             settings.stake_username, settings.stake_password, settings.stake_otp
         )
     except Exception as exc:  # noqa: BLE001 - third-party auth failures are non-fatal
-        logger.error("Stake authentication failed: %s", exc)
+        logger.error("Stake authentication failed (%s)", type(exc).__name__)
         return
 
     if not token:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from redis.asyncio import Redis
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +12,7 @@ from app.db.redis import get_redis
 from app.db.session import get_db
 from app.models.news import News
 from app.services import yfinance_service
+from app.utils.tickers import TICKER_PATTERN, normalise_ticker
 
 router = APIRouter()
 
@@ -27,13 +28,13 @@ def _parse_datetime(value: str | None) -> datetime | None:
 
 @router.get("/news/{ticker}")
 async def get_news(
-    ticker: str,
+    ticker: str = Path(min_length=1, max_length=20, pattern=TICKER_PATTERN),
     exchange: str | None = Query(default=None, pattern="^(ASX|NYSE)$"),
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
 ) -> list[dict]:
-    ticker = ticker.upper()
     selected_exchange = exchange.upper() if exchange else "NYSE"
+    ticker = normalise_ticker(ticker, selected_exchange)
     cache_key = f"news:{selected_exchange}:{ticker}"
     cached = await redis.get(cache_key)
     if cached:

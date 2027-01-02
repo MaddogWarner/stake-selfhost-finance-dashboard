@@ -33,8 +33,11 @@ jobs:
         run: pip install pip-audit bandit semgrep
 
       - name: pip-audit
-        # Audit the app's pinned deps, not the runner's own environment.
-        run: pip-audit -r backend/requirements.txt
+        # Audit pinned requirements plus stake==0.13.0 (installed --no-deps in Dockerfile).
+        run: |
+          pip-audit -r backend/requirements.txt
+          printf 'stake==0.13.0\n' > "$RUNNER_TEMP/stake-only.txt"
+          pip-audit --no-deps -r "$RUNNER_TEMP/stake-only.txt"
 
       - name: Bandit SAST
         run: bandit -r . -ll -x ./.git,./node_modules,./frontend --quiet
@@ -42,14 +45,23 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '26'
 
       - name: npm audit
         working-directory: frontend
         run: npm audit --audit-level=high
 
       - name: Semgrep
-        run: semgrep --config=p/default --config=p/secrets --config=p/owasp-top-ten --error --quiet || true
+        run: |
+          semgrep --config=p/default --config=p/secrets --config=p/owasp-top-ten \
+            --sarif --output=semgrep-results.sarif --error --quiet
+
+      - name: Upload Semgrep results
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('semgrep-results.sarif') != ''
+        with:
+          sarif_file: semgrep-results.sarif
+          category: semgrep
 
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

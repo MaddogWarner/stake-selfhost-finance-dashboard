@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -13,6 +13,7 @@ from app.db.redis import get_redis
 from app.db.session import get_db
 from app.models.price_history import PriceHistory
 from app.services import yfinance_service
+from app.utils.tickers import TICKER_PATTERN, normalise_ticker
 
 router = APIRouter()
 
@@ -28,13 +29,13 @@ def _close_values(history: list[dict]) -> list[float]:
 
 @router.get("/prices/{ticker}")
 async def get_price(
-    ticker: str,
+    ticker: str = Path(min_length=1, max_length=20, pattern=TICKER_PATTERN),
     exchange: str = Query(pattern="^(ASX|NYSE)$"),
     db: AsyncSession = Depends(get_db),
     redis: Redis = Depends(get_redis),
 ) -> dict:
-    ticker = ticker.upper()
     exchange = exchange.upper()
+    ticker = normalise_ticker(ticker, exchange)
     cache_key = f"price:{exchange}:{ticker}"
     cached = await redis.get(cache_key)
     if cached:

@@ -38,13 +38,13 @@ class AppSettingsUpdate(BaseModel):
 
 
 class StakeTokenUpdate(BaseModel):
-    token: str
+    token: SecretStr
 
 
 class StakeLoginRequest(BaseModel):
     username: str
     password: SecretStr
-    otp: str | None = None
+    otp: SecretStr | None = None
 
 
 class StakeStatus(BaseModel):
@@ -129,20 +129,22 @@ async def stake_status(db: AsyncSession = Depends(get_db)) -> StakeStatus:
 @router.post(
     "/admin/stake-token",
     response_model=StakeStatus,
-    dependencies=[Depends(rate_limit("stake_token", 10, 60))],
+    dependencies=[Depends(rate_limit("stake_token", 10, 60, fail_closed=True))],
 )
 async def set_stake_token_endpoint(
     payload: StakeTokenUpdate, db: AsyncSession = Depends(get_db)
 ) -> StakeStatus:
-    token = payload.token.strip()
+    token = payload.token.get_secret_value().strip()
     if not token:
         raise HTTPException(status_code=400, detail="Token must not be empty.")
     try:
         await stake_client.validate_token(token)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - sanitise third-party Stake errors
+        logger.warning("Stake token validation failed (%s)", type(exc).__name__)
         raise HTTPException(
-            status_code=400, detail=f"Stake rejected this token: {exc}"
-        ) from exc
+            status_code=400,
+            detail="Stake rejected this token. Check that it is current and try again.",
+        ) from None
 
     await set_stake_token(db, token)
     set_cached_token(token)
@@ -152,7 +154,7 @@ async def set_stake_token_endpoint(
 @router.post(
     "/admin/stake-login",
     response_model=StakeStatus,
-    dependencies=[Depends(rate_limit("stake_login", 5, 60))],
+    dependencies=[Depends(rate_limit("stake_login", 5, 60, fail_closed=True))],
 )
 async def stake_login(
     payload: StakeLoginRequest, db: AsyncSession = Depends(get_db)
@@ -163,21 +165,21 @@ async def stake_login(
         raise HTTPException(
             status_code=400, detail="Username and password are required."
         )
-    otp = payload.otp.strip() if payload.otp else None
+    otp = payload.otp.get_secret_value().strip() if payload.otp else None
     try:
         token = await stake_service.authenticate(username, password, otp)
-    except Exception as exc:
-        logger.warning("Stake credential login failed: %s", exc)
+    except Exception as exc:  # noqa: BLE001 - sanitise third-party Stake errors
+        logger.warning("Stake credential login failed (%s)", type(exc).__name__)
         # 400, not 401: in this app 401 means the dashboard session is invalid
         # (the frontend interceptor logs out on it); a Stake rejection is a
         # problem with the submitted credentials/OTP, like stake-token above.
         raise HTTPException(
             status_code=400,
             detail=(
-                f"Stake login failed: {exc}. If 2FA is enabled, include a "
-                "current OTP code."
+                "Stake login failed. Check your credentials and, if 2FA is "
+                "enabled, include a current OTP code."
             ),
-        ) from exc
+        ) from None
     if not token:
         raise HTTPException(
             status_code=400,

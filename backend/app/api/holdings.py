@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -16,10 +18,12 @@ from app.schemas.holding import (
     WatchlistRead,
 )
 from app.services import stake_client
+from app.services.rate_limit_service import rate_limit
 from app.services.settings_service import mark_stake_token_invalid
 from app.utils.tickers import normalise_ticker
 
 router = APIRouter()
+_sync_lock = asyncio.Lock()
 
 
 def _exchange_filter(exchange: str | None) -> str | None:
@@ -55,14 +59,22 @@ async def sync_stake_data(db: AsyncSession) -> None:
     await db.commit()
 
 
-@router.post("/sync")
+@router.post(
+    "/sync",
+    dependencies=[Depends(rate_limit("stake_sync", 4, 60))],
+)
 async def sync_now(db: AsyncSession = Depends(get_db)) -> dict[str, bool]:
-    try:
-        await sync_stake_data(db)
-    except RuntimeError as exc:
-        # Stake not configured / token invalid. Manual data is untouched.
-        await mark_stake_token_invalid(db)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if _sync_lock.locked():
+        raise HTTPException(
+            status_code=409, detail="Stake sync is already in progress."
+        )
+    async with _sync_lock:
+        try:
+            await sync_stake_data(db)
+        except RuntimeError as exc:
+            # Stake not configured / token invalid. Manual data is untouched.
+            await mark_stake_token_invalid(db)
+            raise HTTPException(status_code=400, detail=str(exc)) from None
     return {"synced": True}
 
 

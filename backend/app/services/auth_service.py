@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 
 import bcrypt
@@ -34,9 +35,13 @@ def validate_password(password: str) -> None:
         raise ValueError("Password must include at least one special character.")
 
 
+def _hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
 async def set_password(db: AsyncSession, password: str) -> bool:
     validate_password(password)
-    password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    password_hash = await asyncio.to_thread(_hash_password, password)
     stmt = insert(AppSetting).values(key=PASSWORD_KEY, value=password_hash)
     stmt = stmt.on_conflict_do_nothing(index_elements=[AppSetting.key]).returning(
         AppSetting.key
@@ -51,6 +56,10 @@ def verify_password(password: str, password_hash: str) -> bool:
         return bcrypt.checkpw(password.encode(), password_hash.encode())
     except ValueError:
         return False
+
+
+async def verify_password_async(password: str, password_hash: str) -> bool:
+    return await asyncio.to_thread(verify_password, password, password_hash)
 
 
 async def create_session(redis: Redis) -> str:

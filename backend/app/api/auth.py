@@ -17,7 +17,7 @@ from app.services.auth_service import (
     get_password_hash,
     set_password,
     validate_password,
-    verify_password,
+    verify_password_async,
 )
 from app.services.rate_limit_service import client_ip, rate_limit
 
@@ -31,7 +31,8 @@ class PasswordRequest(BaseModel):
 
 
 def _set_cookie(response: Response, token: str) -> None:
-    # SameSite=Lax is the CSRF control for this single-origin, non-cross-site app.
+    # SameSite=Strict paired with server-side Origin/Sec-Fetch-Site and Content-Type
+    # CSRF validation blocks cross-site and same-site cross-origin requests.
     response.set_cookie(
         SESSION_COOKIE,
         token,
@@ -39,7 +40,7 @@ def _set_cookie(response: Response, token: str) -> None:
         path="/",
         httponly=True,
         secure=True,
-        samesite="lax",
+        samesite="strict",
     )
 
 
@@ -57,7 +58,10 @@ async def status(
     return {"status": "unauthenticated"}
 
 
-@router.post("/auth/setup", dependencies=[Depends(rate_limit("auth_setup", 5, 60))])
+@router.post(
+    "/auth/setup",
+    dependencies=[Depends(rate_limit("auth_setup", 5, 60, fail_closed=True))],
+)
 async def setup(
     payload: PasswordRequest,
     request: Request,
@@ -79,7 +83,15 @@ async def setup(
     return {"status": "authenticated"}
 
 
-@router.post("/auth/login", dependencies=[Depends(rate_limit("auth_login", 5, 60))])
+@router.post(
+    "/auth/login",
+    dependencies=[
+        Depends(rate_limit("auth_login", 5, 60, fail_closed=True)),
+        Depends(
+            rate_limit("auth_login_global", 20, 300, fail_closed=True, per_ip=False)
+        ),
+    ],
+)
 async def login(
     payload: PasswordRequest,
     request: Request,
@@ -90,21 +102,27 @@ async def login(
     password_hash = await get_password_hash(db)
     if password_hash is None:
         raise HTTPException(status_code=409, detail="Complete setup before logging in.")
-    if not verify_password(payload.password.get_secret_value(), password_hash):
+    if not await verify_password_async(
+        payload.password.get_secret_value(), password_hash
+    ):
         logger.warning("Failed dashboard login from %s", client_ip(request))
         raise HTTPException(status_code=401, detail="Incorrect password.")
     logger.info("Dashboard login from %s", client_ip(request))
+    await destroy_session(redis, request.cookies.get(SESSION_COOKIE))
     token = await create_session(redis)
     _set_cookie(response, token)
     return {"status": "authenticated"}
 
 
-@router.post("/auth/logout")
+@router.post(
+    "/auth/logout",
+    dependencies=[Depends(rate_limit("auth_logout", 30, 60))],
+)
 async def logout(
     request: Request, response: Response, redis: Redis = Depends(get_redis)
 ) -> dict[str, AuthStatus]:
     await destroy_session(redis, request.cookies.get(SESSION_COOKIE))
     response.delete_cookie(
-        SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax"
+        SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
     )
     return {"status": "unauthenticated"}
